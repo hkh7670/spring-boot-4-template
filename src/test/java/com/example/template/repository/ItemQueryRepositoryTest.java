@@ -31,11 +31,10 @@ class ItemQueryRepositoryTest {
 
     List<ItemResult> results = itemQueryRepository.findAllProjected();
 
-    assertThat(results)
-        .containsExactlyInAnyOrder(
-            new ItemResult(pen.getId(), "볼펜", 3, "파란색 볼펜"),
-            new ItemResult(pencil.getId(), "연필", 5, "빨간색 연필")
-        );
+    assertThat(results).containsExactlyInAnyOrder(
+        new ItemResult(pen.getId(), "볼펜", 3, "파란색 볼펜"),
+        new ItemResult(pencil.getId(), "연필", 5, "빨간색 연필")
+    );
   }
 
   @Test

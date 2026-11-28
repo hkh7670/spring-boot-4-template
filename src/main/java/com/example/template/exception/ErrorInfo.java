@@ -54,10 +54,9 @@ public record ErrorInfo(
   }
 
   private static String buildEnumMessage(Class<?> enumClass) {
-    String validValues =
-        Arrays.stream(enumClass.getEnumConstants())
-            .map(Object::toString)
-            .collect(Collectors.joining(", "));
+    String validValues = Arrays.stream(enumClass.getEnumConstants())
+        .map(Object::toString)
+        .collect(Collectors.joining(", "));
     return "올바른 값을 입력해주세요. (" + validValues + ")";
   }
 

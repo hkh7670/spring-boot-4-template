@@ -3,20 +3,21 @@ package com.example.template.exception;
 import com.example.template.common.dto.CommonResponse;
 import com.example.template.common.dto.ResponseHandler;
 import com.example.template.enums.ResponseCodeEnum;
-import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
-import org.springframework.web.ErrorResponse;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import tools.jackson.databind.exc.InvalidFormatException;
 import tools.jackson.databind.exc.MismatchedInputException;
+
+import java.util.List;
 
 @Slf4j
 @RestControllerAdvice
@@ -41,8 +42,9 @@ public class ApiCommonAdvice {
       MethodArgumentNotValidException e
   ) {
     log.warn(e.getMessage());
-    List<ErrorInfo> errorInfoList =
-        e.getBindingResult().getFieldErrors().stream().map(ErrorInfo::from).toList();
+    List<ErrorInfo> errorInfoList = e.getBindingResult().getFieldErrors().stream()
+        .map(ErrorInfo::from)
+        .toList();
     return CommonResponse.schemaValidateErrorResponse(errorInfoList);
   }
 
@@ -56,19 +58,17 @@ public class ApiCommonAdvice {
 
     Throwable cause = e.getCause();
     if (cause instanceof MismatchedInputException mismatchedInputException
-        && !mismatchedInputException.getPath().isEmpty()
-    ) {
+        && !mismatchedInputException.getPath().isEmpty()) {
       String fieldName = mismatchedInputException.getPath().getFirst().getPropertyName();
-      if (mismatchedInputException instanceof InvalidFormatException invalidFormatException) {
-        return CommonResponse.schemaValidateErrorResponse(
-            List.of(
-                ErrorInfo.fromInvalidFormat(
-                    fieldName,
-                    invalidFormatException.getValue(),
-                    invalidFormatException.getTargetType()
-                )
+      if (mismatchedInputException instanceof InvalidFormatException ex) {
+        List<ErrorInfo> errorInfoList = List.of(
+            ErrorInfo.fromInvalidFormat(
+                fieldName,
+                ex.getValue(),
+                ex.getTargetType()
             )
         );
+        return CommonResponse.schemaValidateErrorResponse(errorInfoList);
       }
       return CommonResponse.schemaValidateErrorResponse(
           List.of(ErrorInfo.of(fieldName, null, "필수 입력값 입니다."))
@@ -97,15 +97,14 @@ public class ApiCommonAdvice {
       HandlerMethodValidationException e
   ) {
     log.warn(e.getMessage());
-    List<ErrorInfo> errorInfoList =
-        e.getParameterValidationResults().stream()
-            .flatMap(result -> {
-              String fieldName = result.getMethodParameter().getParameterName();
-              Object fieldValue = result.getArgument();
-              return result.getResolvableErrors().stream()
-                  .map(error -> ErrorInfo.of(fieldName, fieldValue, error.getDefaultMessage()));
-            })
-            .toList();
+    List<ErrorInfo> errorInfoList = e.getParameterValidationResults().stream()
+        .flatMap(result -> {
+          String fieldName = result.getMethodParameter().getParameterName();
+          Object fieldValue = result.getArgument();
+          return result.getResolvableErrors().stream()
+              .map(error -> ErrorInfo.of(fieldName, fieldValue, error.getDefaultMessage()));
+        })
+        .toList();
     return CommonResponse.schemaValidateErrorResponse(errorInfoList);
   }
 
@@ -119,8 +118,7 @@ public class ApiCommonAdvice {
   @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
   public <T> ResponseEntity<CommonResponse<T>> handleException(Exception e) {
     if (e instanceof ErrorResponse errorResponse
-        && errorResponse.getStatusCode().is4xxClientError()
-    ) {
+        && errorResponse.getStatusCode().is4xxClientError()) {
       log.warn(e.getMessage());
       ResponseCodeEnum responseCodeEnum =
           errorResponse.getStatusCode().value() == HttpStatus.NOT_FOUND.value()

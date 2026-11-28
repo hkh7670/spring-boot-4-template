@@ -37,8 +37,7 @@ class ItemControllerTest {
   void findById_existingItem_returnsOk() throws Exception {
     when(itemService.findById(1L)).thenReturn(new ItemResult(1L, "볼펜", 3, "파란색 볼펜"));
 
-    mockMvc
-        .perform(get("/api/items/1"))
+    mockMvc.perform(get("/api/items/1"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.resultCode").value("0000"))
         .andExpect(jsonPath("$.data.id").value(1))
@@ -48,11 +47,9 @@ class ItemControllerTest {
   @Test
   @DisplayName("목록 조회는 data.itemList로 감싸서 반환한다")
   void findAll_returnsWrappedList() throws Exception {
-    when(itemService.findAll())
-        .thenReturn(List.of(new ItemResult(1L, "볼펜", 3, "파란색 볼펜")));
+    when(itemService.findAll()).thenReturn(List.of(new ItemResult(1L, "볼펜", 3, "파란색 볼펜")));
 
-    mockMvc
-        .perform(get("/api/items"))
+    mockMvc.perform(get("/api/items"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.itemList.length()").value(1))
         .andExpect(jsonPath("$.data.itemList[0].name").value("볼펜"));
@@ -64,16 +61,11 @@ class ItemControllerTest {
     when(itemService.create(any(ItemCommand.class)))
         .thenReturn(new ItemResult(1L, "볼펜", 3, "파란색 볼펜"));
 
-    mockMvc
-        .perform(
-            post("/api/items")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {"name": "볼펜", "age": 3, "description": "파란색 볼펜"}
-                    """
-                )
-        )
+    mockMvc.perform(post("/api/items")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"name": "볼펜", "age": 3, "description": "파란색 볼펜"}
+                """))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.resultCode").value("0001"))
         .andExpect(jsonPath("$.data.id").value(1));
@@ -83,16 +75,11 @@ class ItemControllerTest {
   @Test
   @DisplayName("이름이 비어 있으면 400과 필드별 에러 목록을 반환하고 서비스를 호출하지 않는다")
   void create_blankName_returnsBadRequest() throws Exception {
-    mockMvc
-        .perform(
-            post("/api/items")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                    {"name": ""}
-                    """
-                )
-        )
+    mockMvc.perform(post("/api/items")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"name": ""}
+                """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.resultCode").value("8000"))
         .andExpect(jsonPath("$.data.errorList[0].fieldName").value("name"));
@@ -104,8 +91,7 @@ class ItemControllerTest {
   void findById_missingItem_returnsNotFound() throws Exception {
     when(itemService.findById(99L)).thenThrow(new ApiErrorException(ResponseCodeEnum.NOT_FOUND));
 
-    mockMvc
-        .perform(get("/api/items/99"))
+    mockMvc.perform(get("/api/items/99"))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.resultCode").value("1000"));
   }
@@ -113,8 +99,7 @@ class ItemControllerTest {
   @Test
   @DisplayName("존재하지 않는 경로(정적 리소스 포함)는 500이 아니라 404를 반환한다")
   void unknownPath_returnsNotFound() throws Exception {
-    mockMvc
-        .perform(get("/favicon.ico"))
+    mockMvc.perform(get("/favicon.ico"))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.resultCode").value("1000"));
   }
@@ -122,8 +107,7 @@ class ItemControllerTest {
   @Test
   @DisplayName("지원하지 않는 HTTP 메서드는 500이 아니라 405와 resultCode 8001을 반환한다")
   void unsupportedMethod_returnsMethodNotAllowed() throws Exception {
-    mockMvc
-        .perform(patch("/api/items"))
+    mockMvc.perform(patch("/api/items"))
         .andExpect(status().isMethodNotAllowed())
         .andExpect(jsonPath("$.resultCode").value("8001"));
   }
@@ -131,8 +115,7 @@ class ItemControllerTest {
   @Test
   @DisplayName("지원하지 않는 Content-Type은 500이 아니라 415를 반환한다")
   void unsupportedContentType_returnsUnsupportedMediaType() throws Exception {
-    mockMvc
-        .perform(post("/api/items").contentType(MediaType.TEXT_PLAIN).content("x"))
+    mockMvc.perform(post("/api/items").contentType(MediaType.TEXT_PLAIN).content("x"))
         .andExpect(status().isUnsupportedMediaType())
         .andExpect(jsonPath("$.resultCode").value("8001"));
   }
@@ -142,8 +125,7 @@ class ItemControllerTest {
   void unexpectedException_returnsInternalServerError() throws Exception {
     when(itemService.findById(1L)).thenThrow(new IllegalStateException("boom"));
 
-    mockMvc
-        .perform(get("/api/items/1"))
+    mockMvc.perform(get("/api/items/1"))
         .andExpect(status().isInternalServerError())
         .andExpect(jsonPath("$.resultCode").value("9998"));
   }

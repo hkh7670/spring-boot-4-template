@@ -7,10 +7,11 @@ import com.example.template.repository.ItemQueryRepository;
 import com.example.template.repository.ItemRepository;
 import com.example.template.service.dto.ItemCommand;
 import com.example.template.service.dto.ItemResult;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -25,10 +26,8 @@ public class ItemService {
   }
 
   public ItemResult findById(Long id) {
-    Item item =
-        itemRepository
-            .findById(id)
-            .orElseThrow(() -> new ApiErrorException(ResponseCodeEnum.NOT_FOUND));
+    Item item = itemRepository.findById(id)
+        .orElseThrow(() -> new ApiErrorException(ResponseCodeEnum.NOT_FOUND));
     return ItemResult.from(item);
   }
 
@@ -41,10 +40,8 @@ public class ItemService {
 
   @Transactional
   public ItemResult update(Long id, ItemCommand command) {
-    Item item =
-        itemRepository
-            .findById(id)
-            .orElseThrow(() -> new ApiErrorException(ResponseCodeEnum.NOT_FOUND));
+    Item item = itemRepository.findById(id)
+        .orElseThrow(() -> new ApiErrorException(ResponseCodeEnum.NOT_FOUND));
     item.updateName(command.name());
     item.updateAge(command.age());
     item.updateDescription(command.description());
