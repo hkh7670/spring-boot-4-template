@@ -8,10 +8,14 @@ import com.example.template.repository.ItemRepository;
 import com.example.template.service.dto.ItemCommand;
 import com.example.template.service.dto.ItemResult;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+
+import static com.example.template.config.RedisCacheConfig.ITEM_CACHE;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +29,7 @@ public class ItemService {
     return itemQueryRepository.findAllProjected();
   }
 
+  @Cacheable(cacheNames = ITEM_CACHE, key = "#id")
   public ItemResult findById(Long id) {
     Item item = itemRepository.findById(id)
         .orElseThrow(() -> new ApiErrorException(ResponseCodeEnum.NOT_FOUND));
@@ -39,6 +44,7 @@ public class ItemService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = ITEM_CACHE, key = "#id")
   public ItemResult update(Long id, ItemCommand command) {
     Item item = itemRepository.findById(id)
         .orElseThrow(() -> new ApiErrorException(ResponseCodeEnum.NOT_FOUND));
@@ -49,6 +55,7 @@ public class ItemService {
   }
 
   @Transactional
+  @CacheEvict(cacheNames = ITEM_CACHE, key = "#id")
   public void delete(Long id) {
     if (!itemRepository.existsById(id)) {
       throw new ApiErrorException(ResponseCodeEnum.NOT_FOUND);

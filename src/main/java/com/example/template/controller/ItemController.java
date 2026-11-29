@@ -5,7 +5,9 @@ import com.example.template.common.dto.ResponseHandler;
 import com.example.template.controller.dto.ItemListResponse;
 import com.example.template.controller.dto.ItemRequest;
 import com.example.template.controller.dto.ItemResponse;
+import com.example.template.controller.dto.ItemStockRequest;
 import com.example.template.service.ItemService;
+import com.example.template.service.ItemStockService;
 import com.example.template.service.dto.ItemCommand;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.*;
 public class ItemController {
 
   private final ItemService itemService;
+  private final ItemStockService itemStockService;
 
   @Operation(summary = "아이템 목록 조회", description = "전체 아이템 목록을 조회합니다.")
   @ApiResponse(responseCode = "200", description = "조회 성공")
@@ -86,5 +89,51 @@ public class ItemController {
   ) {
     itemService.delete(id);
     return ResponseEntity.noContent().build();
+  }
+
+  @Operation(
+      summary = "재고 증가",
+      description = "아이템 재고를 요청 수량만큼 늘립니다. 같은 아이템의 재고 변경은 분산락으로 순서대로 처리합니다."
+  )
+  @ApiResponse(responseCode = "200", description = "증가 성공")
+  @ApiResponse(
+      responseCode = "404",
+      description = "아이템이 존재하지 않음 (resultCode: 1000)",
+      content = @Content(schema = @Schema(implementation = CommonResponse.class))
+  )
+  @ApiResponse(
+      responseCode = "409",
+      description = "다른 요청이 재고를 변경 중이라 락을 얻지 못함 (resultCode: 1002)",
+      content = @Content(schema = @Schema(implementation = CommonResponse.class))
+  )
+  @PostMapping("/{id}/stock/increase")
+  public ResponseEntity<CommonResponse<ItemResponse>> increaseStock(
+      @Parameter(description = "아이템 id", example = "1") @PathVariable Long id,
+      @Valid @RequestBody ItemStockRequest request
+  ) {
+    return ResponseHandler.ok(ItemResponse.from(itemStockService.increase(id, request.quantity())));
+  }
+
+  @Operation(
+      summary = "재고 차감",
+      description = "아이템 재고를 요청 수량만큼 줄입니다. 같은 아이템의 재고 변경은 분산락으로 순서대로 처리합니다."
+  )
+  @ApiResponse(responseCode = "200", description = "차감 성공")
+  @ApiResponse(
+      responseCode = "404",
+      description = "아이템이 존재하지 않음 (resultCode: 1000)",
+      content = @Content(schema = @Schema(implementation = CommonResponse.class))
+  )
+  @ApiResponse(
+      responseCode = "409",
+      description = "재고 부족 (resultCode: 1001) 또는 락 획득 실패 (resultCode: 1002)",
+      content = @Content(schema = @Schema(implementation = CommonResponse.class))
+  )
+  @PostMapping("/{id}/stock/decrease")
+  public ResponseEntity<CommonResponse<ItemResponse>> decreaseStock(
+      @Parameter(description = "아이템 id", example = "1") @PathVariable Long id,
+      @Valid @RequestBody ItemStockRequest request
+  ) {
+    return ResponseHandler.ok(ItemResponse.from(itemStockService.decrease(id, request.quantity())));
   }
 }

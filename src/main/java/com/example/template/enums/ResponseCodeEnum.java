@@ -15,6 +15,8 @@ public enum ResponseCodeEnum {
 
   // Resource Error (1000 ~)
   NOT_FOUND(HttpStatus.NOT_FOUND, "1000", "요청한 리소스를 찾을 수 없습니다."),
+  OUT_OF_STOCK(HttpStatus.CONFLICT, "1001", "재고가 부족합니다."),
+  LOCK_ACQUISITION_FAILED(HttpStatus.CONFLICT, "1002", "다른 요청을 처리 중입니다. 잠시 후 다시 시도해주세요."),
 
   // Auth Error (4000 ~)
   ACCESS_DENIED(HttpStatus.FORBIDDEN, "4001", "유효하지 않은 접근 입니다."),

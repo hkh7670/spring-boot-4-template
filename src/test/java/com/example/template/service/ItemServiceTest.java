@@ -41,7 +41,7 @@ class ItemServiceTest {
     ItemResult result = itemService.findById(1L);
 
     // Assert
-    assertThat(result).isEqualTo(new ItemResult(1L, "볼펜", 3, "파란색 볼펜"));
+    assertThat(result).isEqualTo(new ItemResult(1L, "볼펜", 3, "파란색 볼펜", 0));
   }
 
   @Test
@@ -76,7 +76,7 @@ class ItemServiceTest {
 
     ItemResult result = itemService.update(1L, ItemCommand.of("연필", 5, "빨간색 연필"));
 
-    assertThat(result).isEqualTo(new ItemResult(1L, "연필", 5, "빨간색 연필"));
+    assertThat(result).isEqualTo(new ItemResult(1L, "연필", 5, "빨간색 연필", 0));
   }
 
   @Test

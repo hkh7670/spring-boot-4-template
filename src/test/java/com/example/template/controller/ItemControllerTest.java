@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.example.template.enums.ResponseCodeEnum;
 import com.example.template.exception.ApiErrorException;
 import com.example.template.service.ItemService;
+import com.example.template.service.ItemStockService;
 import com.example.template.service.dto.ItemCommand;
 import com.example.template.service.dto.ItemResult;
 import java.util.List;
@@ -31,11 +32,12 @@ class ItemControllerTest {
 
   @Autowired MockMvc mockMvc;
   @MockitoBean ItemService itemService;
+  @MockitoBean ItemStockService itemStockService;
 
   @Test
   @DisplayName("단건 조회 성공 시 200과 공통 응답 포맷으로 아이템을 반환한다")
   void findById_existingItem_returnsOk() throws Exception {
-    when(itemService.findById(1L)).thenReturn(new ItemResult(1L, "볼펜", 3, "파란색 볼펜"));
+    when(itemService.findById(1L)).thenReturn(new ItemResult(1L, "볼펜", 3, "파란색 볼펜", 0));
 
     mockMvc.perform(get("/api/items/1"))
         .andExpect(status().isOk())
@@ -47,7 +49,7 @@ class ItemControllerTest {
   @Test
   @DisplayName("목록 조회는 data.itemList로 감싸서 반환한다")
   void findAll_returnsWrappedList() throws Exception {
-    when(itemService.findAll()).thenReturn(List.of(new ItemResult(1L, "볼펜", 3, "파란색 볼펜")));
+    when(itemService.findAll()).thenReturn(List.of(new ItemResult(1L, "볼펜", 3, "파란색 볼펜", 0)));
 
     mockMvc.perform(get("/api/items"))
         .andExpect(status().isOk())
@@ -59,7 +61,7 @@ class ItemControllerTest {
   @DisplayName("생성 성공 시 201을 반환한다")
   void create_validRequest_returnsCreated() throws Exception {
     when(itemService.create(any(ItemCommand.class)))
-        .thenReturn(new ItemResult(1L, "볼펜", 3, "파란색 볼펜"));
+        .thenReturn(new ItemResult(1L, "볼펜", 3, "파란색 볼펜", 0));
 
     mockMvc.perform(post("/api/items")
             .contentType(MediaType.APPLICATION_JSON)
@@ -135,5 +137,63 @@ class ItemControllerTest {
   void delete_existingItem_returnsNoContent() throws Exception {
     mockMvc.perform(delete("/api/items/1")).andExpect(status().isNoContent());
     verify(itemService).delete(1L);
+  }
+
+  @Test
+  @DisplayName("재고 증가 성공 시 200과 늘어난 재고를 반환한다")
+  void increaseStock_validRequest_returnsOk() throws Exception {
+    when(itemStockService.increase(1L, 5)).thenReturn(new ItemResult(1L, "볼펜", 3, "파란색 볼펜", 5));
+
+    mockMvc.perform(post("/api/items/1/stock/increase")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"quantity": 5}
+                """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.resultCode").value("0000"))
+        .andExpect(jsonPath("$.data.stock").value(5));
+  }
+
+  @Test
+  @DisplayName("재고 차감 성공 시 200과 줄어든 재고를 반환한다")
+  void decreaseStock_validRequest_returnsOk() throws Exception {
+    when(itemStockService.decrease(1L, 2)).thenReturn(new ItemResult(1L, "볼펜", 3, "파란색 볼펜", 3));
+
+    mockMvc.perform(post("/api/items/1/stock/decrease")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"quantity": 2}
+                """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.stock").value(3));
+  }
+
+  @Test
+  @DisplayName("재고 변경 수량이 1 미만이면 400을 반환하고 서비스를 호출하지 않는다")
+  void decreaseStock_nonPositiveQuantity_returnsBadRequest() throws Exception {
+    mockMvc.perform(post("/api/items/1/stock/decrease")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"quantity": 0}
+                """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.resultCode").value("8000"))
+        .andExpect(jsonPath("$.data.errorList[0].fieldName").value("quantity"));
+    verify(itemStockService, never()).decrease(any(), any(Integer.class));
+  }
+
+  @Test
+  @DisplayName("재고가 부족하면 409와 resultCode 1001을 반환한다")
+  void decreaseStock_outOfStock_returnsConflict() throws Exception {
+    when(itemStockService.decrease(1L, 10))
+        .thenThrow(new ApiErrorException(ResponseCodeEnum.OUT_OF_STOCK));
+
+    mockMvc.perform(post("/api/items/1/stock/decrease")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"quantity": 10}
+                """))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.resultCode").value("1001"));
   }
 }

@@ -7,6 +7,14 @@ spring:
   lifecycle:
     # graceful shutdown 시 처리 중인 요청을 기다리는 최대 시간
     timeout-per-shutdown-phase: 30s
+  cache:
+    # 명시하지 않으면 Redisson이 함께 가져오는 JCache(javax.cache) 구현이 Redis보다 먼저 선택된다.
+    type: redis
+    redis:
+      # redis-patterns: 캐시 키는 항상 TTL을 둔다. 조회 캐시는 5~15분 권장.
+      time-to-live: 10m
+      # 없는 id 조회는 예외로 끝나므로 null을 캐시할 일이 없지만, 실수로 null이 캐시되지 않게 막는다.
+      cache-null-values: false
   jpa:
     open-in-view: false
     hibernate:
@@ -15,6 +23,7 @@ spring:
 
 server:
   shutdown: graceful
+  port: 8081
 
 management:
   endpoints:

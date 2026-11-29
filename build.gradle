@@ -1,5 +1,6 @@
 plugins {
     id 'java'
+    id 'jacoco'
     id 'org.springframework.boot' version '4.1.2'
     id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -56,6 +57,18 @@ dependencies {
     annotationProcessor "io.github.openfeign.querydsl:querydsl-apt:${querydslVersion}:jpa"
     annotationProcessor 'jakarta.annotation:jakarta.annotation-api'
 
+    // Redis (캐시) + Redisson (분산락)
+    // redisson-spring-boot-starter는 Boot 3.x 자동 설정 클래스를 참조해서 쓰지 않고,
+    // 코어 라이브러리만 받아 RedissonClient를 직접 등록한다(config/RedissonConfig).
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    implementation 'org.springframework.boot:spring-boot-starter-cache'
+    implementation 'org.redisson:redisson:4.8.0'
+    // local 프로필과 테스트에서 쓰는 내장 Redis (config/EmbeddedRedisConfig).
+    // 라이브러리 클래스가 쓰지 않는 jedis 3.x를 끌고 오므로 제외한다.
+    implementation('com.github.codemonstur:embedded-redis:1.4.4') {
+        exclude group: 'redis.clients', module: 'jedis'
+    }
+
     // OpenFeign
     implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
 
@@ -90,4 +103,5 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('test') {
     useJUnitPlatform()
+    finalizedBy tasks.named('jacocoTestReport')
 }

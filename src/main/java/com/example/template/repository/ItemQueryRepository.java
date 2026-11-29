@@ -18,7 +18,7 @@ public class ItemQueryRepository {
 
   public List<ItemResult> findAllProjected() {
     return queryFactory
-        .select(new QItemResult(item.id, item.name, item.age, item.description))
+        .select(new QItemResult(item.id, item.name, item.age, item.description, item.stock))
         .from(item)
         .fetch();
   }
